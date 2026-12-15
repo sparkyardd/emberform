@@ -147,7 +147,7 @@ test('chat and email notifications render question titles and readable answers',
   assert.doesNotMatch(dispatch, /'Ответ: ' \|\| new\.id::text/i);
   assert.match(dispatch, /length\(response_text\) > 3900/i);
 
-  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase_migration_user_locale_notifications.sql'), 'utf8');
+  const migration = sql;
   assert.match(migration, /create table if not exists public\.user_preferences/i);
   assert.match(migration, /references auth\.users on delete cascade/i);
   assert.match(migration, /user_preferences_select_own[\s\S]*?user_id = auth\.uid\(\)/i);
