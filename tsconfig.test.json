@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": ".test-dist",
+    "types": []
+  },
+  "include": [
+    "lib/form/branching.ts",
+    "lib/form/validation.ts",
+    "lib/form/types.ts",
+    "lib/editor/form-data.ts",
+    "lib/editor/save-queue.ts",
+    "lib/form/defaults.ts",
+    "lib/i18n-types.ts",
+    "lib/ui/navigation.ts",
+    "lib/auth/auth-bootstrap.ts"
+  ]
+}
