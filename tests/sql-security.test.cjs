@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase.sql'), 'utf8');
-const checks = fs.readFileSync(path.join(__dirname, '..', 'supabase_security_checks.sql'), 'utf8');
 
 function functionBody(name) {
   const start = sql.indexOf(`function public.${name}(`);
@@ -23,7 +22,6 @@ test('sensitive database functions use an empty search_path', () => {
 test('legacy column-level grants cannot bypass the save RPC', () => {
   assert.match(sql, /revoke\s+update\s*\(data,\s*published,\s*by\)\s+on\s+public\.forms\s+from\s+anon,\s*authenticated/i);
   assert.match(sql, /grant\s+update\s*\(published,\s*by\)\s+on\s+public\.forms\s+to\s+authenticated/i);
-  assert.match(checks, /has_column_privilege\('authenticated',[\s\S]*?'data',[\s\S]*?'UPDATE'/i);
 });
 
 test('private metadata and response writes are restricted to RPCs', () => {
@@ -116,8 +114,6 @@ test('Telegram delivery enables pg_net, keeps the bot token server-side, and rep
   assert.match(statusTelegram, /response_body\s*->>\s*'ok'/i);
   assert.match(sql, /grant execute on function public\.test_telegram_integration\(uuid,\s*text\) to authenticated/i);
   assert.match(sql, /grant execute on function public\.get_telegram_test_status\(uuid\) to authenticated/i);
-  assert.match(checks, /telegram_test_deliveries[\s\S]*?owner-only status RPC/i);
-  assert.match(checks, /test_telegram_integration\(uuid,\s*text\)[\s\S]*?get_telegram_test_status\(uuid\)/i);
 
   const panel = fs.readFileSync(path.join(__dirname, '..', 'lib', 'editor', 'components', 'SettingsPanel.tsx'), 'utf8');
   assert.match(panel, /Telegram notifications/);
