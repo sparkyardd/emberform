@@ -1,7 +1,7 @@
 export function AuthBrandAside() {
   return (
     <aside className="auth-aside">
-      <a className="auth-brand" href="/" aria-label="Emberform">
+      <a className="auth-brand" aria-label="Emberform">
         emberform
       </a>
     </aside>
