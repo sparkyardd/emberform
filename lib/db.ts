@@ -8,8 +8,6 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export const isConfigured = Boolean(supabaseUrl && supabaseKey);
 
-// Keep the app buildable before environment variables are configured. The UI
-// checks isConfigured and prevents requests against this placeholder client.
 export const db = createClient(
   supabaseUrl || "https://placeholder.supabase.co",
   supabaseKey || "placeholder-anon-key",
@@ -29,7 +27,6 @@ export async function upload(bucket: "files" | "media", formId: string, file: Fi
     : path;
 }
 
-/** Best-effort cleanup: deleting the form itself remains the source of truth. */
 export async function removeFormAssets(formId: string) {
   let hadError = false;
 

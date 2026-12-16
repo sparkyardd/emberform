@@ -35,15 +35,6 @@ const theme = (bg: string, card: string, ink: string, accent: string): Theme => 
   step: false,
 });
 
-/**
- * Curated palettes for public forms.
- *
- * Every preset is tuned as a complete system rather than four unrelated colors:
- * - ink stays highly readable on both the page and card surfaces;
- * - the card is visibly separated from the page background;
- * - the accent keeps sufficient contrast with the card because it is also used
- *   as a button/rating background with the card color as its foreground.
- */
 export const THEMES: Record<string, Theme> = {
   "Sparkyard Black": theme("#101117", "#1c2029", "#f0f0ed", "#e9e4d8"),
   "Sparkyard Light": theme("#f6f5f1", "#ffffff", "#22231f", "#22231f"),

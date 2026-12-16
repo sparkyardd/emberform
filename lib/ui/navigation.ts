@@ -1,6 +1,5 @@
 export const NAVIGATION_START_EVENT = "emberform:navigation-start";
 
-/** Returns true only for a real same-origin route change (not hash-only links). */
 export function isInternalNavigationTarget(
   targetUrl: string,
   currentUrl: string,
@@ -20,7 +19,6 @@ export function isInternalNavigationTarget(
   }
 }
 
-/** Starts the shared transition loader before a programmatic internal navigation. */
 export function navigateWithLoading(href: string): void {
   if (typeof window === "undefined") return;
 

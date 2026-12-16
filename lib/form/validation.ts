@@ -15,7 +15,6 @@ function isValidDate(value: string): boolean {
   const [year, month, day] = value.split("-").map(Number);
   if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return false;
 
-  // Date.UTC treats years 0–99 as 1900–1999; set the full year explicitly.
   const date = new Date(Date.UTC(2000, month - 1, day));
   date.setUTCFullYear(year);
   return (
@@ -25,7 +24,6 @@ function isValidDate(value: string): boolean {
   );
 }
 
-/** Validates one answer using the same field constraints as the database RPC. */
 export function validateAnswer(question: Q, value: unknown): AnswerIssue | null {
   if (question.type === "section") return "invalid";
   const empty = isEmptyAnswer(value);

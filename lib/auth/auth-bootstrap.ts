@@ -1,13 +1,3 @@
-/**
- * Restores the persisted Supabase session before the UI decides whether to
- * render the dashboard or the sign-in screen.
- *
- * A null getSession() result is not enough on its own to show the sign-in UI:
- * wait until Supabase has also emitted INITIAL_SESSION. This avoids exposing
- * the auth screen while the client is still restoring persisted credentials.
- * A real auth event always wins over either startup snapshot.
- */
-
 type AuthUserLike = {
   id: string;
   email?: string;
@@ -70,8 +60,6 @@ export function bootstrapAuthState(
       initialSessionEventSeen = true;
       if (liveAuthEventWonRace) return;
 
-      // A restored user can be rendered immediately. A null initial event is
-      // confirmed by getSession() below before the sign-in screen is exposed.
       if (session?.user) {
         authenticatedSnapshotFound = true;
         initialStatePublished = true;
@@ -81,9 +69,7 @@ export function bootstrapAuthState(
       }
       return;
     }
-
-    // Sign-in, sign-out, token refresh and recovery events are newer than
-    // either startup snapshot and must never be overwritten by it.
+ 
     liveAuthEventWonRace = true;
     handlers.onUser(session?.user ?? null);
 

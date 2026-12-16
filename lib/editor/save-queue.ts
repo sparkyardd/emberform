@@ -2,7 +2,6 @@ export type SaveOutcome<T> =
   | { status: "skipped"; version: number }
   | { status: "saved" | "superseded"; version: number; value: T };
 
-/** Serializes writes and skips queued snapshots superseded before they start. */
 export class LatestSaveQueue {
   private tail: Promise<void> = Promise.resolve();
   private version = 0;

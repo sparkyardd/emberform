@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-/** Resolve configured custom hostnames to the published form they represent. */
 export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname !== "/") return NextResponse.next();
   const host = (request.headers.get("x-forwarded-host") ?? request.nextUrl.host)

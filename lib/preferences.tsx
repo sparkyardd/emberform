@@ -377,12 +377,10 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       }
       if (savedTheme === "dark" || savedTheme === "light") setUiTheme(savedTheme);
     } catch {
-      // Preferences remain usable for the current session when storage is disabled.
+	
     }
 
     const loadUserLocale = async (userId: string) => {
-      // A language explicitly chosen before sign-in should become the new
-      // account preference instead of being overwritten by an older profile value.
       if (localePendingSave.current) {
         const pendingVersion = localeChangeVersion.current;
         const { error: pendingSaveError } = await db.from("user_preferences").upsert(
@@ -411,12 +409,10 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       }
 
       if (data?.locale === "ru" || data?.locale === "en") {
-        // A manual language choice made while the profile was loading takes priority.
         if (localeChangeVersion.current === versionAtStart) applyLocale(data.locale);
         return;
       }
-
-      // Migrate the current device preference to the user profile on first sign-in.
+  
       const seedVersion = localeChangeVersion.current;
       const localeToSave = localeRef.current;
       const { error: saveError } = await db.from("user_preferences").upsert(
@@ -431,8 +427,6 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
         localePendingSave.current = false;
       }
 
-      // If the user switched languages while the initial row was being created,
-      // immediately persist the newer choice as the final value.
       if (active && userIdRef.current === userId && localeChangeVersion.current !== seedVersion) {
         const { error: latestSaveError } = await db.from("user_preferences").upsert(
           { user_id: userId, locale: localeRef.current },
@@ -447,7 +441,6 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       if (userIdRef.current === userId) return;
       userIdRef.current = userId;
       if (userId && isConfigured) {
-        // Defer the query until the Supabase auth callback has returned.
         void Promise.resolve().then(() => loadUserLocale(userId));
       }
     };
@@ -457,13 +450,11 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       onAuthenticatedUser(session?.user?.id ?? null);
     });
 
-    // The INITIAL_SESSION event is preferred; getSession is a fallback for
-    // Supabase versions/configurations that do not emit it in time.
     void db.auth.getSession().then(({ data, error }) => {
       if (!active || authEventReceived) return;
       onAuthenticatedUser(error ? null : data.session?.user?.id ?? null);
     }).catch(() => {
-      // Local language preference remains available when auth is offline.
+	
     });
 
     return () => {

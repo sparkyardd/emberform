@@ -57,7 +57,6 @@ export default function FormView({
 
   const theme = data.theme;
 
-  // Defer random ordering until after hydration so server and first client markup match.
   useEffect(() => setClientReady(true), []);
 
   const questions = useMemo(() => {
@@ -68,7 +67,6 @@ export default function FormView({
         : question.options,
       cols: question.cols ? [...question.cols] : undefined,
     }));
-    // Keep section/branch targets stable: shuffle only simple independent quizzes.
     if (clientReady && shuffleQuestions && !next.some((question) => question.type === "section" || question.jump)) {
       next = [...next].sort(() => Math.random() - 0.5);
     }

@@ -1,9 +1,3 @@
--- Emberform / Supabase schema and security policies.
--- This script is safe to re-run against the existing schema: it adds workspace,
--- publication, analytics and integration features, then refreshes secure RPCs/RLS.
-
--- Outbound integration delivery (Telegram, email and webhooks) uses Supabase pg_net.
--- pg_net creates its own `net` schema even when the extension is registered in `extensions`.
 create schema if not exists extensions;
 create extension if not exists pg_net with schema extensions;
 
@@ -17,8 +11,6 @@ create table if not exists public.forms (
   created_at timestamptz not null default now()
 );
 
--- Account-level application preferences. The language is also used by
--- server-side notifications so they match the form owner's selected locale.
 create table if not exists public.user_preferences (
   user_id uuid primary key references auth.users on delete cascade,
   locale text not null default 'ru' check (locale in ('ru', 'en'))
@@ -72,7 +64,6 @@ as $$
   );
 $$;
 
--- Structural validation is used on both inserts and updates, not only in UI.
 create or replace function public.valid_form_data(p_data jsonb)
 returns boolean
 language plpgsql
@@ -233,12 +224,10 @@ create trigger create_form_private_after_insert
 after insert on public.forms
 for each row execute function public.create_form_private();
 
--- Backfill private metadata for forms created before this schema revision.
 insert into public.form_private(form_id)
 select f.id from public.forms as f
 on conflict (form_id) do nothing;
 
--- Save the form document with optimistic concurrency control.
 create or replace function public.save_form_data(
   p_form_id uuid,
   p_data jsonb,
@@ -253,8 +242,6 @@ as $$
 declare
   next_revision bigint;
 begin
-  -- Lock the membership row while saving form data. Revoking a collaborator
-  -- then waits for an in-flight save, and later saves observe the revocation.
   perform 1 from public.form_private as fp
   where fp.form_id = p_form_id
   for share;
@@ -289,7 +276,6 @@ begin
 end;
 $$;
 
--- Collaborators may edit quiz answer keys, but only the owner may change editors.
 create or replace function public.save_form_private(
   p_form_id uuid,
   p_keys jsonb,
@@ -421,8 +407,6 @@ begin
 end;
 $$;
 
--- Internal branch resolver shared by submission validation and score calculation.
--- The first selected jump on each visible page wins, matching the client renderer.
 create or replace function public.active_question_ids(p_data jsonb, p_answers jsonb)
 returns text[]
 language plpgsql
@@ -484,7 +468,6 @@ begin
 end;
 $$;
 
--- Public response submission. All answer checks and scoring happen here.
 drop function if exists public.submit(uuid, jsonb);
 drop function if exists public.submit(uuid, jsonb, text);
 create or replace function public.submit(fid uuid, ans jsonb, p_password text default null, p_duration_seconds integer default null)
@@ -544,8 +527,6 @@ begin
     raise exception using errcode = '22023', message = 'Слишком много ответов';
   end if;
 
-  -- A supplied key must refer to a real non-section field. Answers for fields
-  -- hidden by a branch are accepted here and removed from the stored payload.
   for answer_name in select key from jsonb_object_keys(ans) as keys(key) loop
     if not exists (
       select 1 from jsonb_array_elements(d -> 'questions') as question(value)
@@ -567,7 +548,6 @@ begin
     'unknown'
   ));
 
-  -- Serialize response limits and one-response checks to prevent parallel bypasses.
   perform pg_advisory_xact_lock(hashtextextended(fid::text, 0));
   if form_config.max_responses is not null and
      (select count(*) from public.responses where form_id = fid) >= form_config.max_responses then
@@ -785,10 +765,7 @@ begin
 end;
 $$;
 
--- Remove broad direct access. Sensitive writes go through the checked RPCs.
 revoke all on public.forms from anon, authenticated;
--- The previous schema granted UPDATE(data, published, by) at column level.
--- Revoke it explicitly because table-level REVOKE does not clear column grants.
 revoke insert (data) on public.forms from anon, authenticated;
 revoke update (data, published, by) on public.forms from anon, authenticated;
 revoke all on public.form_private from anon, authenticated;
@@ -813,7 +790,6 @@ grant execute on function public.save_form_data(uuid, jsonb, text, bigint) to au
 grant execute on function public.save_form_private(uuid, jsonb, text[], bigint) to authenticated;
 grant execute on function public.submit(uuid, jsonb, text, integer) to anon, authenticated;
 
--- Recreate RLS policies without the previous broad form_private write access.
 drop policy if exists r on public.forms;
 drop policy if exists i on public.forms;
 drop policy if exists u on public.forms;
@@ -848,7 +824,6 @@ create policy responses_read on public.responses
   for select to authenticated
   using (public.can_edit(form_id));
 
--- Storage access is scoped to a UUID form folder and the expected bucket.
 insert into storage.buckets(id, name, public, file_size_limit)
 values ('files', 'files', false, 10485760), ('media', 'media', true, 5242880)
 on conflict (id) do update
@@ -916,7 +891,6 @@ create policy form_assets_delete_for_editors on storage.objects
     end
   );
 
--- Realtime is used for collaborative form edits and response notifications.
 do $$
 begin
   if not exists (
@@ -934,7 +908,6 @@ begin
 end
 $$;
 
--- Workspace features: folders, favorites, archive/trash, public profile and slugs.
 create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.form_folders (
@@ -1059,7 +1032,6 @@ create table if not exists public.form_api_keys (
 );
 create index if not exists form_api_keys_form_idx on public.form_api_keys(form_id, created_at desc);
 
--- A backfilled workspace row makes the new dashboard features available to existing forms.
 insert into public.form_workspace(form_id, owner)
 select f.id, f.owner from public.forms f
 on conflict (form_id) do nothing;
@@ -1085,7 +1057,6 @@ as $$
   );
 $$;
 
--- Extend editor membership while preserving the original private editor list.
 create or replace function public.can_edit(p_form_id uuid)
 returns boolean
 language sql stable security definer set search_path = ''
@@ -1326,11 +1297,7 @@ begin
 end;
 $$;
 
--- Queue a real Telegram test message without ever returning the bot token to the client.
--- Prefer the account language saved in user_preferences; p_language is a compatibility fallback.
--- Remove the previous one-argument English-only overload when applying this migration.
 drop function if exists public.test_telegram_integration(uuid);
--- pg_net sends the request after this RPC transaction commits; the status RPC reads its result.
 create or replace function public.test_telegram_integration(p_form_id uuid, p_language text default 'en')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
@@ -1494,8 +1461,6 @@ begin
 end;
 $$;
 
--- This RPC is intentionally callable by anon: possession of the high-entropy
--- bearer token is required, and only the matching form's response export is returned.
 create or replace function public.api_list_form_responses(p_form_id uuid, p_token text)
 returns json language plpgsql security definer set search_path = '' as $$
 declare matched_key uuid; result json;
@@ -1514,7 +1479,6 @@ begin
 end;
 $$;
 
--- RLS for the new workspace tables.
 alter table public.user_preferences enable row level security;
 alter table public.form_folders enable row level security;
 alter table public.form_workspace enable row level security;
@@ -1597,14 +1561,12 @@ grant execute on function public.delete_form_api_key(uuid, uuid) to authenticate
 grant execute on function public.api_list_form_responses(uuid, text) to anon, authenticated;
 grant execute on function public.save_form_member(uuid, text, text) to authenticated;
 
--- Read-only collaborators can view form data and response analytics without editing.
 drop policy if exists forms_read on public.forms;
 create policy forms_read on public.forms for select to anon, authenticated
   using (published or owner = auth.uid() or public.can_view(id));
 drop policy if exists responses_read on public.responses;
 create policy responses_read on public.responses for select to authenticated using (public.can_view(form_id));
 
--- Keep an index for scheduled closures / quota checks.
 create index if not exists responses_form_created_count_idx on public.responses(form_id, created_at desc);
 
 create or replace function public.verify_form_password(fid uuid, p_password text)
@@ -1646,13 +1608,10 @@ grant execute on function public.verify_form_password(uuid, text) to anon, authe
 grant execute on function public.get_quiz_leaderboard(uuid) to anon, authenticated;
 grant execute on function public.delete_form_member(uuid, text) to authenticated;
 
--- Public slugs are readable only for published forms explicitly shared by their owner.
 drop policy if exists workspace_public_read on public.form_workspace;
 create policy workspace_public_read on public.form_workspace for select to anon, authenticated
   using (public_visible = true and exists (select 1 from public.forms f where f.id = form_id and f.published));
 
--- Render values in a human-readable way for chat/email notifications. Answers
--- remain UUID-keyed JSON in the database and generic webhooks for API consumers.
 create or replace function public.format_response_value(p_value jsonb, p_language text default 'ru')
 returns text language plpgsql immutable set search_path = '' as $$
 declare
@@ -1665,7 +1624,6 @@ begin
   case jsonb_typeof(p_value)
     when 'string' then
       rendered := p_value #>> '{}';
-      -- Older integrations may contain Markdown-wrapped mail addresses.
       if left(rendered, 1) = '[' and position('](mailto:' in rendered) > 0 and right(rendered, 1) = ')' then
         rendered := split_part(substr(rendered, 2), '](mailto:', 1);
       end if;
@@ -1697,8 +1655,6 @@ end;
 $$;
 revoke all on function public.format_response_value(jsonb, text) from public, anon, authenticated;
 
--- Optional outbound delivery. Chat/email notifications use form question titles
--- instead of opaque question UUIDs; generic webhooks keep the stable JSON schema.
 create or replace function public.dispatch_form_webhooks()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
@@ -1763,7 +1719,6 @@ begin
     response_text := response_text || E'\n\n' || question_title || E': ' || coalesce(nullif(answer_text, ''), '—');
   end loop;
 
-  -- Telegram's message limit is 4096 characters; leave a safety margin.
   if length(response_text) > 3900 then
     response_text := left(response_text, 3860) || case when notification_language = 'ru'
       then E'\n… Ответ сокращён до лимита Telegram.'
@@ -1781,7 +1736,6 @@ begin
     return new;
   end if;
 
-  -- Generic webhook and Google Apps Script receive a stable machine-readable JSON event.
   for item in
     select endpoint from (
       select webhook_url as endpoint from public.form_integrations where form_id = new.form_id and webhook_enabled
@@ -1796,7 +1750,6 @@ begin
     end;
   end loop;
 
-  -- Discord expects a `content` field rather than the generic webhook envelope.
   for item in select discord_webhook as endpoint from public.form_integrations
     where form_id = new.form_id and discord_notifications and discord_webhook ~ '^https://'
   loop
@@ -1809,7 +1762,6 @@ begin
     end;
   end loop;
 
-  -- Telegram Bot API is called only when both the bot token and chat id are configured.
   for item in select telegram_bot_token as token, telegram_chat_id as chat_id
     from public.form_integrations where form_id = new.form_id and telegram_notifications
       and telegram_bot_token is not null and telegram_chat_id is not null
@@ -1825,7 +1777,6 @@ begin
     end;
   end loop;
 
-  -- Resend handles email delivery; API keys remain server-side in form_integrations.
   for item in select resend_api_key as api_key, email_from as sender, notification_email as recipient
     from public.form_integrations where form_id = new.form_id and email_notifications
       and resend_api_key is not null and email_from is not null and notification_email is not null
