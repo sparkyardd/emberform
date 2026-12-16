@@ -405,7 +405,7 @@ code{font:12.5px ui-monospace,Menlo,monospace}
 
 html[data-ui-theme="light"]{
   color-scheme:light;
-  --bg0:#f6f5f1;--bg1:#ffffff;--bg2:#efeee9;--bg3:#e3e1da;
+  --bg0:#e8e7e3;--bg1:#ffffff;--bg2:#efeee9;--bg3:#e3e1da;
   --fg:#101117;--fg2:#696a65;--fg3:#92928c;
   --ln:rgba(34,35,31,.11);--ln2:rgba(34,35,31,.28);
   --live:#bc4c21;--bad:#bd4138;--ok:#287b48;
