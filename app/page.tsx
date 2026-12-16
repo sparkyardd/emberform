@@ -255,7 +255,7 @@ export default function Home() {
 
   async function duplicateForm(form: FormRecord) {
     setBusy(true);
-    const result = await db.from("forms").insert({ data: form.data, published: false }).select("id").single();
+    const result = await db.from("forms").insert({ data: form.data }).select("id").single();
     setBusy(false);
     if (result.error) { setError(`${locale === "ru" ? "Не удалось дублировать форму" : "Could not duplicate form"}: ${result.error.message}`); return; }
     if (form.workspace?.folder_id) await db.from("form_workspace").update({ folder_id: form.workspace.folder_id }).eq("form_id", result.data.id);
