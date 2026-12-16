@@ -28,7 +28,7 @@ test('private metadata and response writes are restricted to RPCs', () => {
   assert.match(sql, /grant\s+select\s+on\s+public\.form_private\s+to\s+authenticated/i);
   assert.match(sql, /grant\s+select\s+on\s+public\.responses\s+to\s+authenticated/i);
   assert.doesNotMatch(sql, /grant\s+(?:all|insert|update)\s+on\s+public\.(?:form_private|responses)\s+to\s+anon/i);
-  assert.match(sql, /only the owner may change editors/i);
+  assert.match(sql, /Только владелец может менять список соавторов/i);
   assert.match(functionBody('save_form_private'), /normalized_current_editors[\s\S]*?normalized_editors is distinct from normalized_current_editors/i);
 });
 
