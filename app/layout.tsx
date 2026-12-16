@@ -5,7 +5,7 @@ import { AppPreferencesProvider } from "../lib/preferences";
 import NavigationLoading from "../lib/ui/NavigationLoading";
 
 export const metadata = {
-  title: "Emberform — формы и опросы",
+  title: "emberform — формы и опросы",
   description:
     "Создавайте формы, собирайте ответы и управляйте ими в Sparkyard Emberform.",
 };
