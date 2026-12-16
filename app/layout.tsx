@@ -7,7 +7,7 @@ import NavigationLoading from "../lib/ui/NavigationLoading";
 export const metadata = {
   title: "emberform — формы и опросы",
   description:
-    "Создавайте формы, собирайте ответы и управляйте ими в Sparkyard Emberform.",
+    "Создавайте формы, собирайте ответы и управляйте ими.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
